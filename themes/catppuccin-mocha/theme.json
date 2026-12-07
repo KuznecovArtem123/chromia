@@ -1,0 +1,31 @@
+{
+  "id": "catppuccin-mocha",
+  "name": "Catppuccin Mocha",
+  "description": "A soothing dark palette inspired by Catppuccin Mocha.",
+  "author": "Chromia",
+  "variant": "dark",
+  "palette": {
+    "base": "#1E1E2E",
+    "mantle": "#181825",
+    "crust": "#11111B",
+    "surface0": "#313244",
+    "surface1": "#45475A",
+    "text": "#CDD6F4",
+    "subtext": "#A6ADC8",
+    "overlay": "#6C7086",
+    "red": "#F38BA8",
+    "peach": "#FAB387",
+    "yellow": "#F9E2AF",
+    "green": "#A6E3A1",
+    "teal": "#94E2D5",
+    "blue": "#89B4FA",
+    "lavender": "#B4BEFE",
+    "mauve": "#CBA6F7"
+  },
+  "integrations": {
+    "hyprland": {
+      "active_border": ["blue", "red"],
+      "inactive_border": "surface0"
+    }
+  }
+}

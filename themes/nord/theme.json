@@ -1,0 +1,31 @@
+{
+  "id": "nord",
+  "name": "Nord",
+  "description": "An arctic, north-bluish color palette.",
+  "author": "Chromia",
+  "variant": "dark",
+  "palette": {
+    "polar-night-0": "#2E3440",
+    "polar-night-1": "#3B4252",
+    "polar-night-2": "#434C5E",
+    "polar-night-3": "#4C566A",
+    "snow-storm-0": "#D8DEE9",
+    "snow-storm-1": "#E5E9F0",
+    "snow-storm-2": "#ECEFF4",
+    "frost-0": "#8FBCBB",
+    "frost-1": "#88C0D0",
+    "frost-2": "#81A1C1",
+    "frost-3": "#5E81AC",
+    "aurora-red": "#BF616A",
+    "aurora-orange": "#D08770",
+    "aurora-yellow": "#EBCB8B",
+    "aurora-green": "#A3BE8C",
+    "aurora-purple": "#B48EAD"
+  },
+  "integrations": {
+    "hyprland": {
+      "active_border": ["aurora-green", "frost-3"],
+      "inactive_border": "polar-night-2"
+    }
+  }
+}

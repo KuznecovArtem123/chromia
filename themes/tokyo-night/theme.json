@@ -1,0 +1,26 @@
+{
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "description": "A cool, high contrast night palette.",
+  "author": "Chromia",
+  "variant": "dark",
+  "palette": {
+    "background": "#1A1B26",
+    "surface": "#24283B",
+    "text": "#C0CAF5",
+    "muted": "#565F89",
+    "red": "#F7768E",
+    "orange": "#FF9E64",
+    "yellow": "#E0AF68",
+    "green": "#9ECE6A",
+    "cyan": "#7DCFFF",
+    "blue": "#7AA2F7",
+    "purple": "#BB9AF7"
+  },
+  "integrations": {
+    "hyprland": {
+      "active_border": ["cyan", "purple"],
+      "inactive_border": "surface"
+    }
+  }
+}
