@@ -1,0 +1,32 @@
+{
+  "id": "apprentice",
+  "name": "Apprentice",
+  "description": "A muted gray color scheme for Kitty, adapted from Apprentice by Romain Lafourcade (MIT license).",
+  "author": "Romain Lafourcade; Chromia palette adaptation",
+  "variant": "dark",
+  "palette": {
+    "surface": "#323232",
+    "background": "#323232",
+    "text": "#C8C8C8",
+    "cursor": "#C7C7C7",
+    "cursor_text": "#FEFFFF",
+    "selection_foreground": "#3E3E3E",
+    "selection_background": "#C1DDFF",
+    "surface0": "#252525",
+    "surface1": "#555555",
+    "red": "#BE7472",
+    "bright_red": "#FF9900",
+    "green": "#709772",
+    "bright_green": "#97BB98",
+    "yellow": "#989772",
+    "bright_yellow": "#FEFDBC",
+    "blue": "#7199BC",
+    "bright_blue": "#9FBDDE",
+    "mauve": "#727399",
+    "bright_magenta": "#989ABC",
+    "teal": "#719899",
+    "bright_cyan": "#6FBBBC",
+    "muted": "#7F7F7F",
+    "bright_white": "#FEFFFF"
+  }
+}

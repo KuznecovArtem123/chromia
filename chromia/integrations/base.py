@@ -33,6 +33,17 @@ class Integration(ABC):
         """Return Chromia-owned files that reset may remove."""
         return ()
 
+    def is_enabled(self) -> bool:
+        """Whether the application's config contains this integration's managed hook."""
+        config_path = getattr(self, "config_path", None)
+        if config_path is None or not config_path.is_file():
+            return False
+        return f"Chromia integration: {self.id}" in config_path.read_text(encoding="utf-8")
+
+    def setup_paths(self) -> tuple[Path, ...]:
+        config_path = getattr(self, "config_path", None)
+        return (config_path,) if config_path is not None else ()
+
 
 def add_managed_import(config_path: Path, marker: str, statement: str, *, prepend: bool = False) -> bool:
     """Append an integration import block once; never replace existing config content."""

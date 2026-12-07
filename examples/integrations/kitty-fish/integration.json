@@ -1,0 +1,36 @@
+{
+  "api_version": 1,
+  "id": "kitty-fish",
+  "name": "Kitty + fish",
+  "description": "Applies the Chromia palette to Kitty and fish shell colors.",
+  "outputs": [
+    {
+      "id": "kitty",
+      "template": "templates/kitty.conf.j2",
+      "path": "kitty/colors.conf",
+      "placeholder": "# Chromia colors are generated after applying a theme.\n"
+    },
+    {
+      "id": "fish",
+      "template": "templates/fish-colors.fish.j2",
+      "path": "fish/colors.fish",
+      "placeholder": "# Chromia colors are generated after applying a theme.\n"
+    }
+  ],
+  "setup": [
+    {
+      "output": "kitty",
+      "target": "kitty/kitty.conf",
+      "line": "include {file}",
+      "position": "append",
+      "comment": "#"
+    },
+    {
+      "output": "fish",
+      "target": "fish/config.fish",
+      "line": "source \"{file}\"",
+      "position": "append",
+      "comment": "#"
+    }
+  ]
+}

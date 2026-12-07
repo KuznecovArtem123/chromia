@@ -83,11 +83,10 @@ def apply_theme(theme_id: str) -> None:
     typer.echo(f"Applied {item.name}.")
     for warning in instance.activation_warnings:
         typer.echo(f"Warning: {warning}", err=True)
+    for integration_id, error in instance.registry.load_errors.items():
+        typer.echo(f"Skipped invalid integration {integration_id}: {error}", err=True)
     for integration in instance.registry.all():
-        config_path = getattr(integration, "config_path")
-        marker = f"Chromia integration: {integration.id}"
-        enabled = config_path.is_file() and marker in config_path.read_text(encoding="utf-8")
-        if not enabled:
+        if not integration.is_enabled():
             typer.echo(
                 f"{integration.display_name}: generated colors, but not connected; "
                 f"run `chromia integration setup {integration.id}`."
@@ -130,10 +129,10 @@ def list_integrations() -> None:
     """Show available integrations and whether their import is configured."""
     instance = manager()
     for integration in instance.registry.all():
-        config_path = getattr(integration, "config_path")
-        marker = f"Chromia integration: {integration.id}"
-        enabled = config_path.is_file() and marker in config_path.read_text(encoding="utf-8")
+        enabled = integration.is_enabled()
         typer.echo(f"{integration.id}\t{integration.display_name}\t{'enabled' if enabled else 'needs setup'}")
+    for integration_id, error in instance.registry.load_errors.items():
+        typer.echo(f"{integration_id}\tinvalid\t{error}", err=True)
 
 
 @integration_app.command("setup")
@@ -142,7 +141,8 @@ def setup_integration(integration_id: str) -> None:
     instance = manager()
     integration = instance.registry.get(integration_id)
     if integration is None:
-        typer.echo(f"Unknown integration: {integration_id}", err=True)
+        error = instance.registry.load_errors.get(integration_id)
+        typer.echo(error or f"Unknown integration: {integration_id}", err=True)
         raise typer.Exit(1)
     try:
         config_path = integration.setup()
@@ -150,6 +150,8 @@ def setup_integration(integration_id: str) -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
     typer.echo(f"Configured {integration.display_name} in {config_path}.")
+    for path in integration.setup_paths()[1:]:
+        typer.echo(f"Configured additional file: {path}")
     backup_path = getattr(integration, "backup_path", None)
     if backup_path and backup_path.is_file():
         typer.echo(f"Original stylesheet backup: {backup_path}")
@@ -161,7 +163,8 @@ def disable_integration(integration_id: str) -> None:
     instance = manager()
     integration = instance.registry.get(integration_id)
     if integration is None:
-        typer.echo(f"Unknown integration: {integration_id}", err=True)
+        error = instance.registry.load_errors.get(integration_id)
+        typer.echo(error or f"Unknown integration: {integration_id}", err=True)
         raise typer.Exit(1)
     try:
         config_path = integration.disable()
@@ -169,9 +172,26 @@ def disable_integration(integration_id: str) -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
     typer.echo(f"Disconnected {integration.display_name} in {config_path}.")
+    for path in integration.setup_paths()[1:]:
+        typer.echo(f"Disconnected additional file: {path}")
     backup_path = getattr(integration, "backup_path", None)
     if backup_path and backup_path.is_file():
         typer.echo(f"Original stylesheet restored; backup kept at {backup_path}.")
     module_backup = getattr(integration, "module_config_backup", None)
     if module_backup and module_backup.is_file():
         typer.echo(f"Original module config restored; backup kept at {module_backup}.")
+
+
+@integration_app.command("validate")
+def validate_integration(integration_id: str) -> None:
+    """Validate a custom integration pack from ~/.config/chromia/integrations."""
+    instance = manager()
+    integration = instance.registry.get(integration_id)
+    if integration is None:
+        error = instance.registry.load_errors.get(integration_id)
+        typer.echo(error or f"Integration not found: {integration_id}", err=True)
+        raise typer.Exit(1)
+    if not getattr(integration, "manifest_path", None):
+        typer.echo(f"{integration.id} is a built-in integration.")
+        return
+    typer.echo(f"Valid integration: {integration.display_name} ({integration.id}).")
