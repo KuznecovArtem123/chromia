@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -43,6 +44,19 @@ class ThemeManager:
             if theme.id == theme_id:
                 return theme
         raise ValueError(f"theme not found: {theme_id}")
+
+    def delete_user_theme(self, theme_id: str) -> Theme:
+        """Delete a theme only when its source is inside Chromia's user theme directory."""
+        theme = self.get_theme(theme_id)
+        user_root = self.theme_dirs[-1].expanduser().resolve()
+        expected_dir = (user_root / theme_id).resolve()
+        source = theme.source.resolve() if theme.source else None
+        if source is None or source != expected_dir / "theme.json" or not source.is_relative_to(user_root):
+            raise ValueError(f"cannot delete built-in theme: {theme_id}")
+        if self.active_theme_id() == theme_id:
+            raise ValueError("apply another theme before deleting the active theme")
+        shutil.rmtree(expected_dir)
+        return theme
 
     def active_theme_id(self) -> str | None:
         try:

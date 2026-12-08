@@ -11,7 +11,9 @@ from pathlib import Path
 from chromia.core.palette import Palette
 
 
-def palette_from_wallpaper(image: Path) -> dict[str, str]:
+def palette_from_wallpaper(image: Path, variant: str = "dark") -> dict[str, str]:
+    if variant not in {"dark", "light"}:
+        raise ValueError("variant must be 'dark' or 'light'")
     image = image.expanduser().resolve()
     if not image.is_file():
         raise ValueError(f"wallpaper file not found: {image}")
@@ -24,7 +26,7 @@ def palette_from_wallpaper(image: Path) -> dict[str, str]:
         )
         version_match = re.search(r"\b(\d+)\.", version_result.stdout + version_result.stderr)
         major_version = int(version_match.group(1)) if version_match else 0
-        arguments = [executable, "image", str(image), "--mode", "dark"]
+        arguments = [executable, "image", str(image), "--mode", variant]
         if major_version >= 4:
             # Matugen 4 introduced both an interactive source-color picker and a new JSON schema.
             arguments.extend(["--source-color-index", "0"])
@@ -49,9 +51,12 @@ def palette_from_wallpaper(image: Path) -> dict[str, str]:
             return None
         if "primary" in value and ("background" in value or "surface" in value):
             return value
-        # Matugen 4 can emit role-first JSON (colors.primary.dark.hex) instead of
-        # scheme-first JSON (colors.dark.primary). Search both forms recursively.
-        for nested in value.values():
+        # Matugen versions may emit role-first JSON (colors.primary.dark.hex) instead
+        # of scheme-first JSON (colors.dark.primary). Prefer the requested variant.
+        nested_values = list(value.values())
+        if variant in value:
+            nested_values = [value[variant], *(item for key, item in value.items() if key != variant)]
+        for nested in nested_values:
             result = find_roles(nested)
             if result is not None:
                 return result
@@ -71,7 +76,7 @@ def palette_from_wallpaper(image: Path) -> dict[str, str]:
             if isinstance(value, str):
                 return value
             if isinstance(value, dict):
-                for key in ("dark", "default", "hex", "color"):
+                for key in (variant, "default", "hex", "color"):
                     nested = value.get(key)
                     if isinstance(nested, str):
                         return nested

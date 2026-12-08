@@ -56,6 +56,7 @@ def list_themes(as_json: bool = typer.Option(False, "--json", help="Print theme 
         raise typer.Exit(1)
     active = instance.active_theme_id()
     if as_json:
+        user_root = instance.theme_dirs[-1].expanduser().resolve()
         typer.echo(json.dumps([
             {
                 "id": item.id,
@@ -68,6 +69,7 @@ def list_themes(as_json: bool = typer.Option(False, "--json", help="Print theme 
                 "wallpaper_url": item.wallpaper.as_uri() if item.wallpaper else None,
                 "wallpaper_exists": bool(item.wallpaper and item.wallpaper.is_file()),
                 "active": item.id == active,
+                "user_theme": bool(item.source and item.source.resolve().is_relative_to(user_root)),
             }
             for item in themes
         ], ensure_ascii=False))
@@ -110,14 +112,33 @@ def show_theme(theme_id: str, as_json: bool = typer.Option(False, "--json", help
         typer.echo(f"{name:16} {color}")
 
 
+@theme_app.command("delete")
+def delete_theme(
+    theme_id: str,
+    as_json: bool = typer.Option(False, "--json", help="Print the deleted theme as JSON."),
+) -> None:
+    """Delete a user-installed theme; bundled themes and the active theme are protected."""
+    try:
+        item = manager().delete_user_theme(theme_id)
+    except (ValueError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    result = {"id": item.id, "name": item.name}
+    if as_json:
+        typer.echo(json.dumps(result, ensure_ascii=False))
+    else:
+        typer.echo(f"Deleted {item.name} ({item.id}).")
+
+
 @theme_app.command("palette-from-wallpaper")
 def show_wallpaper_palette(
     wallpaper: Path,
+    variant: str = typer.Option("dark", "--variant", help="Palette variant: dark or light."),
     as_json: bool = typer.Option(False, "--json", help="Print the generated palette as JSON."),
 ) -> None:
-    """Generate a dark palette from an image using Matugen, without saving a theme."""
+    """Generate a dark or light palette from an image using Matugen, without saving a theme."""
     try:
-        palette = palette_from_wallpaper(wallpaper)
+        palette = palette_from_wallpaper(wallpaper, variant)
     except (OSError, ValueError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
@@ -133,6 +154,7 @@ def create_from_wallpaper(
     wallpaper: Path,
     theme_id: str = typer.Option(..., "--id", help="New theme id (lowercase slug)."),
     name: str = typer.Option(..., "--name", help="Display name for the theme."),
+    variant: str = typer.Option("dark", "--variant", help="Palette variant: dark or light."),
     as_json: bool = typer.Option(False, "--json", help="Print the created theme as JSON."),
 ) -> None:
     """Create a user theme and keep a copy of its wallpaper in the theme folder."""
@@ -144,7 +166,7 @@ def create_from_wallpaper(
         typer.echo("theme name must not be empty", err=True)
         raise typer.Exit(1)
     try:
-        palette = palette_from_wallpaper(wallpaper)
+        palette = palette_from_wallpaper(wallpaper, variant)
         source_wallpaper = wallpaper.expanduser().resolve()
         theme_dir = instance.theme_dirs[-1] / theme_id
         theme_path = theme_dir / "theme.json"
@@ -165,7 +187,7 @@ def create_from_wallpaper(
                 "name": name.strip(),
                 "description": "Colors generated from a wallpaper with Matugen.",
                 "author": "Chromia",
-                "variant": "dark",
+                "variant": variant,
                 "wallpaper": f"wallpapers/{stored_wallpaper.name}",
                 "palette": palette,
             }

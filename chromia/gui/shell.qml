@@ -21,8 +21,12 @@ FloatingWindow {
     property bool applying: false
     property bool generating: false
     property bool savingGenerated: false
+    property bool deletingTheme: false
+    property bool themeIdAuto: true
+    property bool themeNameAuto: true
     property string selectedWallpaperPath: ""
     property string selectedWallpaperUrl: ""
+    property string selectedVariant: "dark"
     property var draftTheme: null
 
     readonly property var selectedTheme: {
@@ -94,12 +98,48 @@ FloatingWindow {
         wallpaperDialog.open()
     }
 
+    function wallpaperTitle() {
+        let fileName = selectedWallpaperPath.split("/").pop()
+        const extensionAt = fileName.lastIndexOf(".")
+        if (extensionAt > 0)
+            fileName = fileName.slice(0, extensionAt)
+        return fileName.replace(/[-_]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())
+    }
+
+    function updateVariant(value) {
+        selectedVariant = value
+        const base = slugFor(wallpaperTitle()) || "wallpaper-theme"
+        if (themeIdAuto)
+            themeIdField.text = base + "-" + selectedVariant
+        if (themeNameAuto)
+            themeNameField.text = wallpaperTitle() + " (" + selectedVariant + ")"
+        if (selectedWallpaperPath.length > 0)
+            createPalettePreview(selectedWallpaperPath)
+    }
+
+    function requestDeleteSelectedTheme() {
+        if (selectedTheme && selectedTheme.user_theme && !selectedTheme.active)
+            deleteThemeDialog.open()
+    }
+
+    function deleteSelectedTheme() {
+        if (!selectedTheme || !selectedTheme.user_theme || selectedTheme.active || deletingTheme)
+            return
+        deletingTheme = true
+        errorMessage = ""
+        deleteThemeProcess.exec({
+            command: ["chromia", "theme", "delete", selectedTheme.id, "--json"],
+            environment: ({PATH: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("PATH")})
+        })
+    }
+
     function createPalettePreview(path) {
         selectedWallpaperPath = path
         generating = true
         errorMessage = ""
         wallpaperPaletteProcess.exec({
-            command: ["chromia", "theme", "palette-from-wallpaper", path, "--json"],
+            command: ["chromia", "theme", "palette-from-wallpaper", path,
+                      "--variant", selectedVariant, "--json"],
             environment: ({PATH: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("PATH")})
         })
     }
@@ -120,7 +160,8 @@ FloatingWindow {
         errorMessage = ""
         saveGeneratedProcess.exec({
             command: ["chromia", "theme", "create-from-wallpaper", selectedWallpaperPath,
-                      "--id", slug, "--name", themeNameField.text.trim(), "--json"],
+                      "--id", slug, "--name", themeNameField.text.trim(),
+                      "--variant", selectedVariant, "--json"],
             environment: ({PATH: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("PATH")})
         })
     }
@@ -151,19 +192,19 @@ FloatingWindow {
             onStreamFinished: {
                 try {
                     const result = JSON.parse(this.text)
-                    const pathPart = root.selectedWallpaperPath.split("/").pop()
-                    const extensionAt = pathPart.lastIndexOf(".")
-                    const initialName = (extensionAt > 0 ? pathPart.slice(0, extensionAt) : pathPart)
-                        .replace(/[-_]+/g, " ")
-                    themeNameField.text = initialName.length
-                        ? initialName.charAt(0).toUpperCase() + initialName.slice(1) : "Wallpaper theme"
-                    const slug = root.slugFor(initialName) || "wallpaper-theme"
-                    themeIdField.text = slug
+                    if (!root.draftTheme) {
+                        const base = root.slugFor(root.wallpaperTitle()) || "wallpaper-theme"
+                        themeNameField.text = root.wallpaperTitle() + " (" + root.selectedVariant + ")"
+                        themeIdField.text = base + "-" + root.selectedVariant
+                        root.themeNameAuto = true
+                        root.themeIdAuto = true
+                    }
+                    const slug = root.slugFor(themeIdField.text) || "wallpaper-theme"
                     root.draftTheme = {
                         id: slug,
                         name: themeNameField.text,
                         description: "Palette generated from the selected wallpaper with Matugen.",
-                        variant: "dark",
+                        variant: root.selectedVariant,
                         palette: result.palette,
                         wallpaper: root.selectedWallpaperPath,
                         wallpaper_url: root.selectedWallpaperUrl,
@@ -223,6 +264,37 @@ FloatingWindow {
         }
     }
 
+    Process {
+        id: deleteThemeProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(this.text)
+                    deleteThemeDialog.close()
+                    root.selectedId = ""
+                    root.message = "Deleted " + result.name + "."
+                    themeProcess.exec({
+                        command: ["chromia", "theme", "list", "--json"],
+                        environment: ({PATH: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("PATH")})
+                    })
+                } catch (error) {
+                    root.errorMessage = "Could not read delete response: " + error
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (this.text.trim().length > 0)
+                    root.errorMessage = this.text.trim()
+            }
+        }
+        onExited: function(exitCode, exitStatus) {
+            root.deletingTheme = false
+            if (exitCode !== 0 && !root.errorMessage)
+                root.errorMessage = "Could not delete the selected theme."
+        }
+    }
+
     FileDialog {
         id: wallpaperDialog
         title: "Choose a wallpaper"
@@ -231,7 +303,45 @@ FloatingWindow {
             const wallpaperUrl = selectedFile.toString()
             const wallpaperPath = decodeURIComponent(wallpaperUrl.replace(/^file:\/\/(?:localhost)?/, ""))
             root.selectedWallpaperUrl = wallpaperUrl
+            root.draftTheme = null
+            root.themeIdAuto = true
+            root.themeNameAuto = true
             root.createPalettePreview(wallpaperPath)
+        }
+    }
+
+    Dialog {
+        id: deleteThemeDialog
+        modal: true
+        anchors.centerIn: parent
+        title: "Delete theme"
+        padding: 18
+        background: Rectangle {
+            radius: 16
+            color: root.panelBackground
+            border.color: root.borderColor
+        }
+        contentItem: ColumnLayout {
+            spacing: 14
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedTheme
+                    ? "Delete “" + root.selectedTheme.name + "”? Its theme files and bundled wallpaper will be removed."
+                    : "Delete this theme?"
+                color: root.foregroundColor
+                wrapMode: Text.Wrap
+                font.pixelSize: 13
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                Button { text: "Cancel"; onClicked: deleteThemeDialog.close() }
+                Button {
+                    text: root.deletingTheme ? "Deleting…" : "Delete theme"
+                    enabled: !root.deletingTheme
+                    onClicked: root.deleteSelectedTheme()
+                }
+            }
         }
     }
 
@@ -251,7 +361,7 @@ FloatingWindow {
             spacing: 14
             Text {
                 Layout.fillWidth: true
-                text: "Matugen extracted a dark palette. Name the theme and review its colors before saving."
+                text: "Matugen extracted a " + root.selectedVariant + " palette. Name the theme and review its colors before saving."
                 color: root.mutedColor
                 wrapMode: Text.Wrap
                 font.pixelSize: 12
@@ -273,6 +383,7 @@ FloatingWindow {
                 selectedTextColor: root.appBackground
                 selectionColor: root.accentColor
                 background: Rectangle { radius: 9; color: root.cardBackground; border.color: root.borderColor }
+                onTextEdited: root.themeNameAuto = false
             }
             TextField {
                 id: themeIdField
@@ -282,6 +393,24 @@ FloatingWindow {
                 placeholderTextColor: root.mutedColor
                 selectedTextColor: root.appBackground
                 selectionColor: root.accentColor
+                background: Rectangle { radius: 9; color: root.cardBackground; border.color: root.borderColor }
+                onTextEdited: root.themeIdAuto = false
+            }
+            ComboBox {
+                id: variantSelector
+                Layout.fillWidth: true
+                model: ["dark", "light"]
+                currentIndex: root.selectedVariant === "light" ? 1 : 0
+                onActivated: function(index) {
+                    root.updateVariant(currentText)
+                }
+                contentItem: Text {
+                    leftPadding: 10
+                    text: "Appearance: " + variantSelector.currentText
+                    color: root.foregroundColor
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: 12
+                }
                 background: Rectangle { radius: 9; color: root.cardBackground; border.color: root.borderColor }
             }
             RowLayout {
@@ -600,6 +729,28 @@ FloatingWindow {
                             }
                         }
                         Item { Layout.fillWidth: true }
+                        Rectangle {
+                            visible: root.selectedTheme !== null && root.selectedTheme.user_theme
+                            radius: 12
+                            color: root.cardBackground
+                            border.color: root.borderColor
+                            implicitWidth: 82
+                            implicitHeight: 42
+                            opacity: root.selectedTheme && root.selectedTheme.active ? 0.5 : 1
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.deletingTheme ? "Deleting…" : "Delete"
+                                color: root.foregroundColor
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: root.selectedTheme && root.selectedTheme.user_theme
+                                         && !root.selectedTheme.active && !root.deletingTheme
+                                onClicked: root.requestDeleteSelectedTheme()
+                            }
+                        }
                         Rectangle {
                             visible: root.selectedTheme !== null
                             radius: 12

@@ -41,9 +41,11 @@ The GUI previews the image as soon as its theme is selected. Applying the theme 
 
 ### Create a theme from a wallpaper
 
-Install Matugen and Quickshell, then open `chromia gui` and select **From wallpaper**. Choose an image in the file picker, review Matugen's dark palette, edit the theme name and id, and save. Chromia copies the image into `~/.config/chromia/themes/<id>/wallpapers/` and creates a portable `theme.json`; selecting and applying the saved theme is still a separate action.
+Install Matugen and Quickshell, then open `chromia gui` and select **From wallpaper**. Choose an image in the file picker, pick a dark or light variant, review Matugen's palette, edit the theme name and id, and save. Chromia copies the image into `~/.config/chromia/themes/<id>/wallpapers/` and creates a portable `theme.json`; selecting and applying the saved theme is still a separate action. By default, the image filename becomes a variant-specific id, such as `japan-artistic-dark` and `japan-artistic-light`, so both variants of one image can live side by side.
 
-The same workflow is available to other clients through `chromia theme palette-from-wallpaper <image> --json` and `chromia theme create-from-wallpaper <image> --id <slug> --name <name> --json`. Matugen runs in dry-run mode for palette extraction, so this step only returns colors to Chromia and does not alter Matugen-managed application files. Chromia uses Matugen's dark scheme, first source color, and compatibility JSON output for predictable non-interactive generation.
+Chromia can delete user themes from the GUI or with `chromia theme delete <id>`. It removes that theme's folder and bundled wallpaper. Built-in themes cannot be deleted, and the active theme must be switched before deletion.
+
+The same workflow is available to other clients through `chromia theme palette-from-wallpaper <image> --variant light --json` and `chromia theme create-from-wallpaper <image> --id <slug> --name <name> --variant light --json`. Omit `--variant` for the default dark scheme. Matugen runs in dry-run mode for palette extraction, so this step only returns colors to Chromia and does not alter Matugen-managed application files. Chromia uses the first source color and compatibility JSON output for predictable non-interactive generation.
 
 ## Hyprland and Waybar
 
