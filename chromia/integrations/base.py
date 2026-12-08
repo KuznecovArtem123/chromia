@@ -21,6 +21,10 @@ class Integration(ABC):
     def activate(self) -> str | None:
         """Optionally reload the application after generated files are written."""
 
+    def should_activate(self, theme: Theme) -> bool:
+        """Whether this integration should activate for this theme."""
+        return self.is_enabled()
+
     @abstractmethod
     def setup(self) -> Path:
         """Add a managed import to the existing application config, preserving its content."""

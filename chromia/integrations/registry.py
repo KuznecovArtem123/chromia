@@ -5,6 +5,7 @@ from pathlib import Path
 from chromia.integrations.base import Integration
 from chromia.integrations.custom import CustomIntegration
 from chromia.integrations.hyprland import HyprlandIntegration
+from chromia.integrations.hyprpaper import HyprpaperIntegration
 from chromia.integrations.waybar import WaybarIntegration
 
 
@@ -38,9 +39,10 @@ class IntegrationRegistry:
                 self.load_errors[pack_name] = str(exc)
 
 
-def default_registry(config_home: Path, generated_root: Path) -> IntegrationRegistry:
+def default_registry(config_home: Path, generated_root: Path, state_dir: Path | None = None) -> IntegrationRegistry:
     registry = IntegrationRegistry()
     registry.register(HyprlandIntegration(config_home, generated_root))
     registry.register(WaybarIntegration(config_home, generated_root))
+    registry.register(HyprpaperIntegration(config_home, generated_root, state_dir or generated_root.parent / "state"))
     registry.load_user_integrations(generated_root.parent / "integrations", config_home, generated_root)
     return registry

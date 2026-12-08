@@ -23,6 +23,7 @@ class Theme:
     palette: Palette
     integrations: dict[str, dict[str, Any]] = field(default_factory=dict)
     source: Path | None = None
+    wallpaper: Path | None = None
 
     @classmethod
     def from_file(cls, path: Path) -> "Theme":
@@ -42,11 +43,20 @@ class Theme:
         author = raw.get("author", "")
         variant = raw.get("variant", "dark")
         integrations = raw.get("integrations", {})
+        wallpaper_value = raw.get("wallpaper")
         if not all(isinstance(v, str) for v in (description, author, variant)):
             raise ValueError("description, author and variant must be strings")
         if not isinstance(integrations, dict) or not all(
             isinstance(k, str) and isinstance(v, dict) for k, v in integrations.items()
         ):
             raise ValueError("integrations must be an object mapping integration ids to objects")
+        wallpaper: Path | None = None
+        if wallpaper_value is not None:
+            if not isinstance(wallpaper_value, str) or not wallpaper_value.strip():
+                raise ValueError("wallpaper must be a non-empty path string when specified")
+            wallpaper = Path(wallpaper_value).expanduser()
+            if not wallpaper.is_absolute():
+                wallpaper = path.parent / wallpaper
+            wallpaper = wallpaper.resolve()
         return cls(theme_id, name.strip(), description, author, variant,
-                   Palette.from_mapping(raw.get("palette")), integrations, path)
+                   Palette.from_mapping(raw.get("palette")), integrations, path, wallpaper)

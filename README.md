@@ -15,6 +15,36 @@ If `chromia` is not found after installation, add `~/.local/bin` to your shell `
 
 Theme discovery checks the bundled `themes/` directory and `~/.config/chromia/themes/`. Runtime state is stored under `~/.local/state/chromia/`; settings and generated integration files are stored under `~/.config/chromia/`.
 
+## Graphical interface
+
+Chromia includes an initial Quickshell/QML client. Its interface and desktop/terminal preview recolor as you select a theme, and the Apply button uses the same core manager as the CLI. Previewing a theme does not change desktop files. Themes may include a wallpaper path, which appears in the preview and can be applied with Hyprpaper.
+
+Install Quickshell 0.3 or newer, then run:
+
+```sh
+chromia gui
+```
+
+The CLI also exposes `chromia theme list --json`, `chromia theme show <id> --json`, and `chromia theme apply <id> --json` for other clients.
+
+### Theme wallpapers with Hyprpaper
+
+Add a `wallpaper` path to a theme's `theme.json`. Absolute paths are accepted; relative paths are resolved from the directory containing that `theme.json`. For example, add this next to the theme's `palette` object:
+
+```json
+{
+  "wallpaper": "wallpapers/nord.jpg"
+}
+```
+
+The GUI previews the image as soon as its theme is selected. Applying the theme changes Hyprpaper immediately through IPC. Run `chromia integration setup hyprpaper` once to add a managed `source` line to `~/.config/hypr/hyprpaper.conf`; Chromia writes a separate generated wallpaper config so the selected wallpaper returns the next time Hyprpaper starts. Setup keeps the rest of `hyprpaper.conf` intact. `chromia reset` removes the managed source and restores the wallpaper that was active before Chromia first changed it.
+
+### Create a theme from a wallpaper
+
+Install Matugen and Quickshell, then open `chromia gui` and select **From wallpaper**. Choose an image in the file picker, review Matugen's dark palette, edit the theme name and id, and save. Chromia copies the image into `~/.config/chromia/themes/<id>/wallpapers/` and creates a portable `theme.json`; selecting and applying the saved theme is still a separate action.
+
+The same workflow is available to other clients through `chromia theme palette-from-wallpaper <image> --json` and `chromia theme create-from-wallpaper <image> --id <slug> --name <name> --json`. Matugen runs in dry-run mode for palette extraction, so this step only returns colors to Chromia and does not alter Matugen-managed application files. Chromia uses Matugen's dark scheme, first source color, and compatibility JSON output for predictable non-interactive generation.
+
 ## Hyprland and Waybar
 
 ```sh

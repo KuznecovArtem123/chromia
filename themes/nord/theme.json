@@ -4,6 +4,7 @@
   "description": "An arctic, north-bluish color palette.",
   "author": "Chromia",
   "variant": "dark",
+  "wallpaper": "wallpapers/nord.png",  
   "palette": {
     "polar-night-0": "#2E3440",
     "polar-night-1": "#3B4252",

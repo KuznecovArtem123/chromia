@@ -99,7 +99,7 @@ class ThemeManager:
         self.activation_warnings = []
         for integration in selected:
             assert integration is not None
-            if not integration.is_enabled():
+            if not integration.should_activate(theme):
                 continue
             try:
                 warning = integration.activate()
